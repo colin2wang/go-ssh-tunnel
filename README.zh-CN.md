@@ -1,8 +1,10 @@
 # SSH 隧道管理器
 
-基于 **Wails v2 + Vue 3 + TypeScript**（Go 后端）的图形化 SSH 隧道管理器。集中管理多条 SSH 端口转发规则，实时监控流量与结构化日志。优先支持 Windows。
-
 简体中文 | **[English](README.md)**
+
+![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?logo=windows&logoColor=white) ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white) ![Wails](https://img.shields.io/badge/Wails-v2-FF0000?logo=wails&logoColor=white) ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+
+图形化 SSH 隧道管理器。集中管理多条 SSH 端口转发规则，实时监控流量与结构化日志。优先支持 Windows。
 
 ## 功能特性
 

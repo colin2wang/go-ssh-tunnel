@@ -1,8 +1,10 @@
 # SSH Tunnel Manager
 
-A GUI-based SSH tunnel manager built with **Wails v2 + Vue 3 + TypeScript** (Go backend). Manage multiple SSH port-forwarding rules with real-time traffic monitoring and structured logs. Windows-first.
-
 **[简体中文](README.zh-CN.md)** | English
+
+![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?logo=windows&logoColor=white) ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white) ![Wails](https://img.shields.io/badge/Wails-v2-FF0000?logo=wails&logoColor=white) ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+
+A GUI-based SSH tunnel manager. Manage multiple SSH port-forwarding rules with real-time traffic monitoring and structured logs. Windows-first.
 
 ## Features
 
