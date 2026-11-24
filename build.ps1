@@ -57,11 +57,28 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# Generate Windows exe icon from build/appicon.png (png -> ico -> syso)
+# (build/darwin must exist or the icons step exits 1 while building the mac icns)
+New-Item -ItemType Directory -Path build\darwin, build\windows -Force | Out-Null
+wails3 generate icons -input build/appicon.png -windowsfilename build/windows/icon.ico
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Icon generation failed!" -ForegroundColor Red
+    exit 1
+}
+wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -out wails_windows_amd64.syso
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Syso generation failed!" -ForegroundColor Red
+    exit 1
+}
+
 go build -trimpath -ldflags $ldflags -o "$DeployDir\ssh-tunnel.exe" .
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Build failed!" -ForegroundColor Red
     exit 1
 }
+
+# Remove generated syso (gitignored, kept out of the tree after build)
+Remove-Item wails_windows_amd64.syso -ErrorAction SilentlyContinue
 
 # 3. Create config files next to the binary
 Write-Host "[3/3] Creating config files..." -ForegroundColor Yellow

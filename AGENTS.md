@@ -22,7 +22,7 @@ SSH 隧道管理器：Wails v3 + Vue 3 + TypeScript 桌面应用（Windows 优�
 
 - **embed 路径相对 main 包解析**：`main.go` 必须留在仓库根（曾因放在 `cmd/ssh-tunnel` 导致 `//go:embed all:frontend/dist` 找不到文件）。`frontend/dist` 被 gitignore，纯 `go build` 前需保证其中有文件。
 - **`wails3 build` 会在临时目录执行主程序生成绑定**：因此 config.yaml 缺失时不得 `os.Exit(1)`——用 `config.Default()` 兜底启动，错误经 `App` 转发到 UI 日志。
-- 应用图标：`build/appicon.png`（由根目录 `transfor.ico` 内嵌 PNG 提取而来）。Wails 会从它自动生成 Windows 资源（syso）——**不要**再额外放置 go-winres 生成的 syso，否则链接时报 "too many .rsrc sections"。
+- 应用图标：`build/appicon.png`（由根目录 `transfor.ico` 内嵌 PNG 提取而来）。exe 图标由 build.ps1 中 `wails3 generate icons` + `wails3 generate syso`（png → ico → syso）在编译前嵌入，构建后删除 syso（已被 `*.syso` 忽略）——**不要**再额外放置 go-winres 生成的 syso，否则链接时报 "too many .rsrc sections"。
 - 已移除系统托盘/最小化到托盘功能，不要重新引入 systray 依赖；关窗即退出，`App.ServiceShutdown` 负责停隧道。
 - 密码/密钥口令临时文件写入 `secrets/`（0700），用完即删；运行日志写 `logs/ssh-tunnel-YYYY-MM-DD.log`，这些目录相对于 exe 工作目录。
 - 前端只做会话级状态（如隧道 checkbox 启用态），持久化一律经 Go 侧写回 `config.yaml`（`Config.Save`）。
