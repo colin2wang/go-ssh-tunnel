@@ -24,6 +24,12 @@ if (-not (Get-Command wails3 -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
+# Ensure go-winres is available (embeds icon + manifest + version info into a single syso)
+if (-not (Get-Command go-winres -ErrorAction SilentlyContinue)) {
+    Write-Host "go-winres not found! Install it first: go install github.com/tc-hib/go-winres@latest" -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "=== SSH Tunnel Builder ===" -ForegroundColor Cyan
 Write-Host ""
 
@@ -57,15 +63,56 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# Generate Windows exe icon from build/appicon.png (png -> ico -> syso)
-# (build/darwin must exist or the icons step exits 1 while building the mac icns)
+# Generate a single syso with icon + manifest + version info (png -> ico -> syso).
+# go-winres embeds everything in one .rsrc section; adding a second syso would
+# fail linking with "too many .rsrc sections".
+# The icon MUST be resource ID 3: Wails v3 loads the window icon with
+# LoadIconWithResourceID(instance, 3) ("App icon ID is 3" in wails source).
 New-Item -ItemType Directory -Path build\darwin, build\windows -Force | Out-Null
 wails3 generate icons -input build/appicon.png -windowsfilename build/windows/icon.ico
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Icon generation failed!" -ForegroundColor Red
     exit 1
 }
-wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -out wails_windows_amd64.syso
+$winres = @{
+    "RT_GROUP_ICON" = @{
+        "#3"  = @{ "0409" = "build/windows/icon.ico" }
+    }
+    "RT_MANIFEST"   = @{
+        "#1"  = @{
+            "0409" = @{
+                # structured manifest (winres generates the XML); a raw file path
+                # string embeds bytes the Windows loader rejects with a SxS error
+                "identity"              = @{ "name" = "com.ssh-tunnel.app"; "version" = "$Version.0" }
+                "minimum-os"            = "win7"
+                "execution-level"       = "as invoker"
+                "dpi-awareness"         = "per monitor v2"
+                "use-common-controls-v6" = $true
+            }
+        }
+    }
+    "RT_VERSION"    = @{
+        "#1"  = @{
+            "0409" = @{
+                "fixed" = @{ "file_version" = "$Version.0"; "product_version" = "$Version.0" }
+                "info"  = @{
+                    "0409" = @{
+                        "FileDescription"  = "SSH Tunnel Manager"
+                        "FileVersion"      = $Version
+                        "ProductName"      = "ssh-tunnel"
+                        "ProductVersion"   = $Version
+                        "OriginalFilename" = "ssh-tunnel.exe"
+                        "LegalCopyright"   = "Copyright (c) 2026"
+                    }
+                }
+            }
+        }
+    }
+} | ConvertTo-Json -Depth 6
+# winres.json is written to the repo root: resource paths resolve relative to its directory
+# Write WITHOUT BOM: Windows PowerShell's utf8 encoding adds one, which breaks go-winres' JSON parser
+[System.IO.File]::WriteAllText("$PWD\winres.json", $winres, (New-Object System.Text.UTF8Encoding($false)))
+go-winres make --in winres.json --arch amd64 --out rsrc
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Syso generation failed!" -ForegroundColor Red
     exit 1
@@ -77,8 +124,9 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# Remove generated syso (gitignored, kept out of the tree after build)
-Remove-Item wails_windows_amd64.syso -ErrorAction SilentlyContinue
+# Remove generated syso and temp winres.json (kept out of the tree after build)
+Remove-Item rsrc_windows_amd64.syso -ErrorAction SilentlyContinue
+Remove-Item winres.json -ErrorAction SilentlyContinue
 
 # 3. Create config files next to the binary
 Write-Host "[3/3] Creating config files..." -ForegroundColor Yellow
