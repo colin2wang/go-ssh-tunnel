@@ -7,9 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	wails "github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"go-ssh-tunnel/internal/app"
 	"go-ssh-tunnel/internal/config"
@@ -50,20 +48,28 @@ func main() {
 
 	boundApp := app.New(cfg, *cfgPath, version, cfgErr)
 
-	err := wails.Run(&options.App{
+	wailsApp := application.New(application.Options{
+		Name: fmt.Sprintf("SSH Tunnel Manager v%s", version),
+		Assets: application.AssetOptions{
+			Handler:        application.BundledAssetFileServer(assets),
+			DisableLogging: true,
+		},
+		Services: []application.Service{
+			application.NewService(boundApp),
+		},
+	})
+	boundApp.SetWailsApp(wailsApp)
+
+	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     fmt.Sprintf("SSH Tunnel Manager v%s", version),
 		Width:     1100,
 		Height:    720,
 		MinWidth:  900,
 		MinHeight: 600,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		OnStartup:  boundApp.Startup,
-		OnShutdown: boundApp.Shutdown,
-		Bind:       []interface{}{boundApp},
+		URL:       "/",
 	})
-	if err != nil {
+
+	if err := wailsApp.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to start application: %v\n", err)
 		os.Exit(1)
 	}

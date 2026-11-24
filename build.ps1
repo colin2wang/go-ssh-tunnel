@@ -12,9 +12,15 @@ if ($env:PATH -notlike "*$gopathBin*") {
     $env:PATH = "$gopathBin;$env:PATH"
 }
 
-# Ensure pnpm is used for the frontend build (wails.json runs `pnpm install`)
+# Ensure pnpm is used for the frontend build (frontend deps installed via pnpm)
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
     Write-Host "pnpm not found! Install it first: npm install -g pnpm" -ForegroundColor Red
+    exit 1
+}
+
+# Ensure the Wails v3 CLI is available
+if (-not (Get-Command wails3 -ErrorAction SilentlyContinue)) {
+    Write-Host "wails3 not found! Install it first: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0" -ForegroundColor Red
     exit 1
 }
 
@@ -28,13 +34,30 @@ if (-not (Test-Path $DeployDir)) {
     Write-Host "  Created: $DeployDir"
 }
 
-# 2. Build frontend + binary with Wails (output stays in build\bin)
-Write-Host "[2/3] Building with wails..." -ForegroundColor Yellow
+# 2. Build frontend + binary with Wails v3 (output stays in build\bin)
+Write-Host "[2/3] Building with wails3..." -ForegroundColor Yellow
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $ldflags = "-s -w -H windowsgui -X 'main.version=$Version' -X 'main.buildTime=$timestamp'"
 
-wails build -ldflags $ldflags
+wails3 generate bindings
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Generate bindings failed!" -ForegroundColor Red
+    exit 1
+}
 
+pnpm --dir frontend install
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Frontend install failed!" -ForegroundColor Red
+    exit 1
+}
+
+pnpm --dir frontend run build
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Frontend build failed!" -ForegroundColor Red
+    exit 1
+}
+
+go build -trimpath -ldflags $ldflags -o "$DeployDir\ssh-tunnel.exe" .
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Build failed!" -ForegroundColor Red
     exit 1

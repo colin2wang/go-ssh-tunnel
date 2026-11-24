@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
-import { GetState, Start, Stop, Reload, AddTunnel, UpdateTunnel, DeleteTunnel, ToggleTunnel, GetStats } from '../wailsjs/go/app/App'
-import { EventsOn, EventsOff } from '../wailsjs/runtime/runtime'
+import { GetState, Start, Stop, Reload, AddTunnel, UpdateTunnel, DeleteTunnel, ToggleTunnel, GetStats } from '../bindings/go-ssh-tunnel/internal/app/app'
+import { Events } from '@wailsio/runtime'
 import type { AppState, Stats, LogEntry, TunnelConfig } from './types'
 import StatsBar from './components/StatsBar.vue'
 import TunnelPanel from './components/TunnelPanel.vue'
@@ -33,12 +33,12 @@ onMounted(async () => {
   state.value = await GetState()
   await refreshStats()
 
-  EventsOn('log', (entry: LogEntry) => {
-    logs.value.push(entry)
+  Events.On('log', (event: { data: LogEntry }) => {
+    logs.value.push(event.data)
     if (logs.value.length > 500) logs.value.splice(0, logs.value.length - 500)
   })
-  EventsOn('status', (msg: string) => {
-    if (stats.value) stats.value.status = msg
+  Events.On('status', (event: { data: string }) => {
+    if (stats.value) stats.value.status = event.data
   })
 
   pollTimer = window.setInterval(refreshStats, 1000)
@@ -46,8 +46,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
-  EventsOff('log')
-  EventsOff('status')
+  Events.Off('log')
+  Events.Off('status')
 })
 
 async function refreshStats() {

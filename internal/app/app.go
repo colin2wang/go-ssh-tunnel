@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"go-ssh-tunnel/internal/config"
 	"go-ssh-tunnel/internal/tunnel"
@@ -72,12 +72,12 @@ type LogEntry struct {
 
 // App is the object bound to the frontend.
 type App struct {
-	ctx     context.Context
-	cfg     *config.Config
-	cfgPath string
-	version string
-	cfgErr  error // config load error, surfaced to the UI at startup
-	manager *tunnel.Manager
+	wailsApp *application.App
+	cfg      *config.Config
+	cfgPath  string
+	version  string
+	cfgErr   error // config load error, surfaced to the UI at startup
+	manager  *tunnel.Manager
 
 	mu      sync.Mutex
 	status  string
@@ -100,10 +100,13 @@ func New(cfg *config.Config, cfgPath string, version string, cfgErr error) *App 
 	return a
 }
 
-// Startup is called by Wails when the app starts.
-func (a *App) Startup(ctx context.Context) {
-	a.ctx = ctx
+// SetWailsApp stores the application instance so events can be emitted.
+func (a *App) SetWailsApp(w *application.App) {
+	a.wailsApp = w
+}
 
+// ServiceStartup is called by Wails when the service starts.
+func (a *App) ServiceStartup(_ context.Context, _ application.ServiceOptions) error {
 	os.MkdirAll("logs", 0755)
 	logPath := fmt.Sprintf("logs/ssh-tunnel-%s.log", time.Now().Format("2006-01-02"))
 	if f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644); err == nil {
@@ -117,16 +120,18 @@ func (a *App) Startup(ctx context.Context) {
 	if a.cfgErr != nil {
 		a.emitLog("error", fmt.Sprintf("Config | Load failed: %v", a.cfgErr))
 	}
+	return nil
 }
 
-// Shutdown is called by Wails when the app closes.
-func (a *App) Shutdown(ctx context.Context) {
+// ServiceShutdown is called by Wails when the app closes.
+func (a *App) ServiceShutdown() error {
 	if a.manager != nil && a.manager.IsRunning() {
 		a.manager.Stop()
 	}
 	if a.logFile != nil {
 		a.logFile.Close()
 	}
+	return nil
 }
 
 // Write implements io.Writer so App can be the target of log.SetOutput.
@@ -381,8 +386,8 @@ func (a *App) setStatus(msg string) {
 	a.mu.Lock()
 	a.status = msg
 	a.mu.Unlock()
-	if a.ctx != nil {
-		runtime.EventsEmit(a.ctx, "status", msg)
+	if a.wailsApp != nil {
+		a.wailsApp.Event.Emit("status", msg)
 	}
 }
 
@@ -400,8 +405,8 @@ func (a *App) emitLog(level, msg string) {
 	}
 	a.mu.Unlock()
 
-	if a.ctx != nil {
-		runtime.EventsEmit(a.ctx, "log", entry)
+	if a.wailsApp != nil {
+		a.wailsApp.Event.Emit("log", entry)
 	}
 }
 
