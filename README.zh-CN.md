@@ -44,7 +44,7 @@
 ## 环境要求
 
 - [Go](https://go.dev/)（1.21+）
-- [Node.js](https://nodejs.org/)（LTS）与 [bun](https://bun.sh/)
+- [Node.js](https://nodejs.org/)（LTS）与 [pnpm](https://pnpm.io/)（`npm install -g pnpm`）
 - [Wails CLI](https://wails.io/docs/gettingstarted/installation)（`go install github.com/wailsapp/wails/v2/cmd/wails@latest`）
 
 ## 构建
@@ -63,7 +63,7 @@ wails dev
 .\build.ps1 -Version "1.1.0"
 ```
 
-需要环境中有 `bun`。产物位于 `build\bin\`：
+需要环境中有 `pnpm`。产物位于 `build\bin\`：
 
 ```
 build\bin\

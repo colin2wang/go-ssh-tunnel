@@ -44,7 +44,7 @@ The main interface features:
 ## Prerequisites
 
 - [Go](https://go.dev/) (1.21+)
-- [Node.js](https://nodejs.org/) (LTS) and [bun](https://bun.sh/)
+- [Node.js](https://nodejs.org/) (LTS) and [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
 - [Wails CLI](https://wails.io/docs/gettingstarted/installation) (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 
 ## Build
@@ -63,7 +63,7 @@ Runs the app with frontend hot-reload.
 .\build.ps1 -Version "1.1.0"
 ```
 
-Requires `bun` to be available. The output stays in `build\bin\`:
+Requires `pnpm` to be available. The output stays in `build\bin\`:
 
 ```
 build\bin\

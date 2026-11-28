@@ -1,9 +1,6 @@
 {
   "name": "ssh-tunnel-frontend",
   "private": true,
-  "trustedDependencies": [
-    "esbuild"
-  ],
   "version": "1.0.0",
   "type": "module",
   "scripts": {

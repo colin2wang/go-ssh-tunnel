@@ -12,9 +12,9 @@ if ($env:PATH -notlike "*$gopathBin*") {
     $env:PATH = "$gopathBin;$env:PATH"
 }
 
-# Ensure bun is used for the frontend build (frontend deps installed via bun)
-if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-    Write-Host "bun not found! Install it first: https://bun.sh" -ForegroundColor Red
+# Ensure pnpm is used for the frontend build (frontend deps installed via pnpm)
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+    Write-Host "pnpm not found! Install it first: npm install -g pnpm" -ForegroundColor Red
     exit 1
 }
 
@@ -51,17 +51,14 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-bun install --cwd frontend
+pnpm --dir frontend install
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Frontend install failed!" -ForegroundColor Red
     exit 1
 }
 
-Push-Location frontend
-bun run build
-$frontendBuildExit = $LASTEXITCODE
-Pop-Location
-if ($frontendBuildExit -ne 0) {
+pnpm --dir frontend run build
+if ($LASTEXITCODE -ne 0) {
     Write-Host "Frontend build failed!" -ForegroundColor Red
     exit 1
 }
