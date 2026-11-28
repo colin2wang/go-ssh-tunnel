@@ -6,7 +6,7 @@ SSH 隧道管理器：Wails v3 + Vue 3 + TypeScript 桌面应用（Windows 优�
 
 - **日常改动无需构建**：代码改完即交回，不要主动运行 `wails3 build` / 完整打包，除非用户明确要求构建或需要验证打包产物。
 - 前端绑定由 `wails3 generate bindings` 生成到 `frontend/bindings/`（生成目录勿手改；Go 侧绑定方法签名变化后需重新生成）。
-- `wails3 build` — 完整构建（wails3 CLI 需 `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`）。前端依赖安装用 pnpm。发布构建用 `.\build.ps1`（校验 pnpm 可用，产物与 config.yaml/password.txt 均留在 `build\bin`，不输出到 dist）。
+- `wails3 build` — 完整构建（wails3 CLI 需 `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`）。前端依赖安装用 bun。发布构建用 `.\build.ps1`（校验 bun 可用，产物与 config.yaml/password.txt 均留在 `build\bin`，不输出到 dist）。
 - `go test ./...` — 运行 Go 测试（config/tunnel 包有测试）。
 - `go build . ./internal/...` — 仅编译 Go（需 `frontend/dist` 至少有一个文件，见下）。注意 `cmd/ssh-tunnel/` 是 Fyne 时代残留（引用不存在的 internal/ui），会使 `go build ./...` 失败，属预期。
 
